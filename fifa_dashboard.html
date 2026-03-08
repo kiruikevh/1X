@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIFA Oracle</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #06080b;
+  --surface: #0c1018;
+  --card:    #101520;
+  --card2:   #141a24;
+  --border:  #1c2535;
+  --border2: #243040;
+  --accent:  #00d4ff;
+  --accent2: #0099cc;
+  --gold:    #ffb800;
+  --green:   #00e676;
+  --red:     #ff4444;
+  --purple:  #b06aff;
+  --orange:  #ff7c00;
+  --teal:    #00c9a7;
+  --text:    #e8f0fa;
+  --dim:     #7a92b0;
+  --muted:   #3a5070;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+code,pre,.mono{font-family:'JetBrains Mono',monospace}
+
+/* ── GRID ── */
+.app{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:0;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+.main{min-height:100vh;display:flex;flex-direction:column}
+
+/* ── SIDEBAR ── */
+.brand{padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.brand-logo{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.brand-icon{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.brand-name{font-size:16px;font-weight:800;letter-spacing:1px;color:var(--text)}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-left:36px}
+.live-dot{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--green);letter-spacing:.5px}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.4s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+
+.nav-section{padding:12px 16px 4px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.nav-item{padding:8px 16px;font-size:12px;font-weight:500;color:var(--dim);cursor:pointer;border-left:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:8px;letter-spacing:.3px;user-select:none}
+.nav-item:hover{color:var(--text);background:rgba(0,212,255,.04);border-left-color:var(--border2)}
+.nav-item.active{color:var(--accent);background:rgba(0,212,255,.06);border-left-color:var(--accent);font-weight:600}
+.nav-badge{margin-left:auto;font-size:9px;background:var(--card2);color:var(--muted);padding:1px 6px;border-radius:10px;font-weight:600}
+
+.sb-footer{margin-top:auto;padding:12px 16px;border-top:1px solid var(--border)}
+.refresh-bar{height:2px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:6px}
+.refresh-fill{height:100%;background:var(--accent);border-radius:2px;transition:width linear}
+.sb-meta{font-size:9px;color:var(--muted);letter-spacing:.3px}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:20}
+.tab-group{display:flex;gap:2px;background:var(--surface);padding:3px;border-radius:8px;border:1px solid var(--border)}
+.tab{padding:5px 14px;font-size:11px;font-weight:600;background:transparent;color:var(--dim);border:none;border-radius:6px;cursor:pointer;transition:all .15s;letter-spacing:.5px;font-family:'Syne',sans-serif}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--card);color:var(--accent);box-shadow:0 0 0 1px var(--border2)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mode-pill{font-size:9px;font-weight:700;letter-spacing:1.5px;padding:3px 9px;border-radius:20px}
+.mode-live{background:rgba(0,230,118,.08);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+.mode-demo{background:rgba(255,124,0,.08);color:var(--orange);border:1px solid rgba(255,124,0,.2)}
+.upd-text{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+/* ── STATS STRIP ── */
+.stats-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.stat{background:var(--bg);padding:10px 16px}
+.stat-label{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px}
+.stat-val{font-size:22px;font-weight:800;line-height:1;letter-spacing:-1px}
+.stat-sub{font-size:9px;color:var(--muted);margin-top:1px}
+
+/* ── CONTENT ── */
+.content{padding:16px 20px;flex:1}
+
+/* ── LEAGUE BLOCK ── */
+.lg-block{margin-bottom:24px}
+.lg-hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.lg-name{font-size:12px;font-weight:700;color:var(--text);letter-spacing:.5px}
+.lg-count{font-size:10px;color:var(--muted);background:var(--card2);padding:2px 7px;border-radius:4px;font-weight:600}
+.lg-avg{font-size:9px;color:var(--muted);margin-left:auto;font-family:'JetBrains Mono',monospace}
+
+/* ── MATCH CARD ── */
+.match-card{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden;transition:border-color .2s,transform .1s}
+.match-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.match-card.value-match{border-color:rgba(255,184,0,.25);box-shadow:0 0 16px rgba(255,184,0,.04)}
+
+/* Teams row */
+.teams-row{display:grid;grid-template-columns:1fr 120px 1fr;align-items:center;padding:12px 14px;gap:8px}
+.team-block{display:flex;flex-direction:column;gap:4px}
+.team-home{align-items:flex-end;text-align:right}
+.team-name{font-size:14px;font-weight:700;color:var(--text);letter-spacing:.3px}
+.team-form{display:flex;gap:2px}
+.team-home .team-form{justify-content:flex-end}
+.fd{width:16px;height:16px;border-radius:3px;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.fd.W{background:rgba(0,230,118,.15);color:var(--green)}
+.fd.D{background:rgba(122,146,176,.12);color:var(--dim)}
+.fd.L{background:rgba(255,68,68,.12);color:var(--red)}
+.vs-block{text-align:center}
+.vs-text{font-size:10px;color:var(--muted);letter-spacing:2px;font-weight:700}
+.kick-time{font-size:10px;color:var(--dim);margin-top:3px;font-family:'JetBrains Mono',monospace}
+.status-pill{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;letter-spacing:.5px;margin-top:3px}
+.sp-pre{background:rgba(255,124,0,.1);color:var(--orange);border:1px solid rgba(255,124,0,.2)}
+
+/* Odds row */
+.odds-row{display:flex;gap:4px;padding:0 14px 10px;flex-wrap:wrap;align-items:center}
+.odd-chip{display:flex;flex-direction:column;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 9px;cursor:default;transition:border-color .15s;min-width:52px}
+.odd-chip:hover{border-color:var(--border2)}
+.odd-lbl{font-size:8px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.odd-val{font-size:12px;font-weight:700;color:var(--text);font-family:'JetBrains Mono',monospace;margin-top:1px}
+.odd-chip.ou .odd-lbl{color:rgba(0,212,255,.6)}
+.odd-chip.ou .odd-val{color:var(--accent)}
+.odd-chip.hcap .odd-lbl{color:rgba(176,106,255,.6)}
+.odd-chip.hcap .odd-val{color:var(--purple)}
+.odds-divider{width:1px;height:28px;background:var(--border);margin:0 2px}
+
+/* Prediction panel */
+.pred-panel{border-top:1px solid var(--border);background:var(--card2);padding:10px 14px 12px}
+.pred-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.pred-label{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.pred-outcome{font-size:12px;font-weight:800;padding:3px 10px;border-radius:5px;letter-spacing:.3px}
+.po-h{background:rgba(0,230,118,.1);color:var(--green)}
+.po-a{background:rgba(255,68,68,.1);color:var(--red)}
+.po-d{background:rgba(176,106,255,.1);color:var(--purple)}
+.pred-score{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);margin-left:auto}
+.conf-tag{font-size:8px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.8px}
+.ct-HIGH{background:rgba(0,230,118,.12);color:var(--green)}
+.ct-MED{background:rgba(255,184,0,.12);color:var(--gold)}
+.ct-LOW{background:rgba(122,146,176,.1);color:var(--dim)}
+
+/* Probability bar */
+.prob-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.prob-bar-wrap{flex:1;position:relative}
+.prob-bar{flex:1;height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;display:flex;cursor:help}
+.pb-h{background:var(--green);height:100%;border-radius:3px 0 0 3px;transition:width .6s ease}
+.pb-d{background:var(--purple);height:100%;transition:width .6s ease}
+.pb-a{background:var(--red);height:100%;border-radius:0 3px 3px 0;transition:width .6s ease}
+.prob-nums{display:flex;gap:8px;font-size:10px;font-family:'JetBrains Mono',monospace;min-width:130px;justify-content:flex-end}
+.pn-h{color:var(--green);font-weight:700}
+.pn-d{color:var(--purple);font-weight:700}
+.pn-a{color:var(--red);font-weight:700}
+
+/* Probability tooltip */
+.prob-tooltip{position:absolute;bottom:calc(100% + 8px);left:0;right:0;background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;font-size:10px;z-index:100;display:none;box-shadow:0 8px 24px rgba(0,0,0,.6);min-width:280px}
+.prob-bar-wrap:hover .prob-tooltip{display:block}
+.prob-tooltip-title{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.ptrow{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:10px}
+.ptrow:last-child{margin-bottom:0}
+.pt-swatch{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.pt-name{color:var(--dim);flex:1;font-weight:600}
+.pt-bar{flex:2;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.pt-bar-fill{height:100%;border-radius:2px}
+.pt-val{font-family:'JetBrains Mono',monospace;font-weight:700;min-width:36px;text-align:right}
+.pt-weight{font-size:9px;color:var(--muted);min-width:28px;text-align:right}
+.tooltip-footer{margin-top:8px;padding-top:6px;border-top:1px solid var(--border);font-size:9px;color:var(--muted);line-height:1.5}
+
+/* Model breakdown */
+.models-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.model-chip{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:5px;padding:4px 8px;font-size:9px}
+.mc-name{color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
+.mc-bar{height:2px;background:var(--border);border-radius:1px;overflow:hidden;margin-bottom:2px}
+.mc-fill{height:100%;border-radius:1px}
+.mc-vals{display:flex;gap:6px;font-family:'JetBrains Mono',monospace}
+.mc-h{color:var(--green);font-size:9px}
+.mc-d{color:var(--purple);font-size:9px}
+.mc-a{color:var(--red);font-size:9px}
+
+/* Expected goals */
+.xg-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:10px}
+.xg-label{color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-size:9px}
+.xg-bar{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;position:relative}
+.xg-h{height:100%;background:var(--green);border-radius:2px;float:left;transition:width .6s ease}
+.xg-a{height:100%;background:var(--red);border-radius:2px;float:right;transition:width .6s ease}
+.xg-val{font-family:'JetBrains Mono',monospace;color:var(--dim);font-size:10px;white-space:nowrap}
+
+/* Top scores */
+.scores-row{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+.scores-label{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-right:2px}
+.score-chip{font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 7px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:4px;color:var(--dim)}
+.score-chip.top1{color:var(--gold);border-color:rgba(255,184,0,.25);background:rgba(255,184,0,.06)}
+
+/* ── GOAL LINE PANEL (NEW) ── */
+.goal-line-panel{border-top:1px solid var(--border);padding:10px 14px;background:rgba(0,201,167,.03)}
+.gl-title{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--teal);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.gl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gl-card{background:var(--surface);border-radius:8px;padding:10px 12px;border:1px solid var(--border);position:relative;overflow:hidden}
+.gl-card.strong-over{border-color:rgba(0,230,118,.35);box-shadow:0 0 12px rgba(0,230,118,.06)}
+.gl-card.strong-under{border-color:rgba(255,68,68,.35);box-shadow:0 0 12px rgba(255,68,68,.06)}
+.gl-line-name{font-size:11px;font-weight:800;color:var(--text);margin-bottom:6px;letter-spacing:.5px}
+/* Dual arc progress meter */
+.gl-arc-wrap{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.gl-meter{flex:1;display:flex;flex-direction:column;gap:3px}
+.gl-meter-row{display:flex;align-items:center;gap:5px}
+.gl-meter-label{font-size:8px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;min-width:38px}
+.gl-meter-bar{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.gl-meter-fill{height:100%;border-radius:3px;transition:width .7s ease}
+.fill-over{background:var(--green)}
+.fill-under{background:var(--red)}
+.gl-meter-pct{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;min-width:35px;text-align:right}
+/* Suggestion badge */
+.gl-suggestion{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.5px;margin-top:4px}
+.sug-over-strong{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+.sug-over-lean{background:rgba(0,230,118,.08);color:#00b858;border:1px solid rgba(0,230,118,.15)}
+.sug-under-strong{background:rgba(255,68,68,.15);color:var(--red);border:1px solid rgba(255,68,68,.3)}
+.sug-under-lean{background:rgba(255,68,68,.08);color:#cc3333;border:1px solid rgba(255,68,68,.15)}
+.sug-even{background:rgba(122,146,176,.08);color:var(--dim);border:1px solid var(--border)}
+.gl-exp-note{font-size:9px;color:var(--muted);margin-top:6px;font-family:'JetBrains Mono',monospace}
+
+/* Value bets */
+.value-section{border-top:1px solid var(--border);background:rgba(255,184,0,.02);padding:8px 14px}
+.value-hdr{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.value-grid{display:flex;gap:6px;flex-wrap:wrap}
+.value-card{background:var(--surface);border:1px solid rgba(255,184,0,.2);border-radius:7px;padding:7px 10px;min-width:100px}
+.vc-type{font-size:8px;color:var(--muted);font-weight:700;letter-spacing:.8px;margin-bottom:2px}
+.vc-label{font-size:11px;font-weight:700;color:var(--text);margin-bottom:2px}
+.vc-odd{font-size:14px;font-weight:800;color:var(--gold);font-family:'JetBrains Mono',monospace}
+.vc-stats{display:flex;gap:8px;margin-top:3px;font-size:9px;font-family:'JetBrains Mono',monospace}
+.vc-prob{color:var(--accent)}
+.vc-edge{color:var(--green)}
+.vc-ev{color:var(--gold)}
+.value-tag{display:inline-block;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;letter-spacing:.5px;background:rgba(0,230,118,.15);color:var(--green);margin-top:3px}
+
+/* ── ELO TAB ── */
+.elo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.elo-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.elo-hdr{padding:10px 14px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px}
+.elo-row{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid rgba(255,255,255,.03)}
+.elo-row:last-child{border-bottom:none}
+.elo-rank{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;min-width:20px;text-align:right}
+.elo-team{flex:1;font-size:12px;font-weight:600;color:var(--text)}
+.elo-bar{flex:1;max-width:80px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.elo-bar-fill{height:100%;background:var(--accent);border-radius:2px}
+.elo-rating{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;min-width:45px;text-align:right}
+
+/* ── STANDINGS TAB ── */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.table-hdr{padding:10px 14px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text)}
+table{width:100%;border-collapse:collapse}
+thead th{padding:6px 10px;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);text-align:center;border-bottom:1px solid var(--border)}
+thead th:first-child{text-align:left}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.025);transition:background .12s}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:7px 10px;font-size:11px;text-align:center;color:var(--dim)}
+tbody td:first-child{text-align:left}
+.rk{font-size:9px;color:var(--muted);margin-right:6px;min-width:14px;display:inline-block;text-align:right;font-family:'JetBrains Mono',monospace}
+.rk1{color:var(--gold)}.rk2{color:#a8bbc8}.rk3{color:#cd8c5a}
+.tc{color:var(--text);font-weight:600}
+.pts{color:var(--gold);font-weight:800;font-family:'JetBrains Mono',monospace}
+.gd-pos{color:var(--green)}.gd-neg{color:var(--red)}
+.form-mini{display:inline-flex;gap:2px}
+.fm{width:13px;height:13px;border-radius:3px;font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.fm.W{background:rgba(0,230,118,.15);color:var(--green)}
+.fm.D{background:rgba(122,146,176,.12);color:var(--dim)}
+.fm.L{background:rgba(255,68,68,.12);color:var(--red)}
+
+/* ── MODEL TAB ── */
+.algo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:16px}
+.algo-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px}
+.algo-icon{font-size:22px;margin-bottom:8px}
+.algo-name{font-size:13px;font-weight:800;color:var(--text);margin-bottom:4px;letter-spacing:.3px}
+.algo-weight{font-size:22px;font-weight:800;color:var(--accent);font-family:'JetBrains Mono',monospace;margin-bottom:6px}
+.algo-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:8px}
+.algo-bar-fill{height:100%;background:var(--accent);border-radius:2px}
+.algo-desc{font-size:11px;color:var(--dim);line-height:1.6}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px}
+.info-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px;letter-spacing:.3px}
+.info-body{font-size:11px;color:var(--dim);line-height:2}
+
+/* ── EMPTY / LOADING ── */
+.empty{padding:50px;text-align:center;color:var(--muted)}
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+@media(max-width:768px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .stats-strip{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">
+      <div class="brand-icon">⚡</div>
+      <span class="brand-name">ORACLE</span>
+    </div>
+    <div class="brand-sub">FIFA Prediction Engine</div>
+    <div class="live-dot"><span class="pulse"></span><span id="clk">--:--:--</span></div>
+  </div>
+
+  <div class="nav-section">View</div>
+  <div id="tabNav">
+    <div class="nav-item active" data-tab="predictions" onclick="setTab('predictions')">🎯 Predictions</div>
+    <div class="nav-item" data-tab="elo" onclick="setTab('elo')">📊 Elo Rankings</div>
+    <div class="nav-item" data-tab="standings" onclick="setTab('standings')">🏆 Standings</div>
+    <div class="nav-item" data-tab="model" onclick="setTab('model')">🧠 Model Info</div>
+  </div>
+
+  <div class="nav-section">Leagues</div>
+  <div id="lgNav">
+    <div class="nav-item active" data-league="ALL" onclick="setLeague('ALL')">All Leagues</div>
+  </div>
+
+  <div class="sb-footer">
+    <div class="refresh-bar"><div class="refresh-fill" id="rfill" style="width:100%"></div></div>
+    <div class="sb-meta">Auto-refresh every 12s</div>
+    <div class="sb-meta" id="updText" style="margin-top:2px">—</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="tab-group">
+      <button class="tab active" data-tab="predictions" onclick="setTab('predictions')">Predictions</button>
+      <button class="tab" data-tab="elo" onclick="setTab('elo')">Elo</button>
+      <button class="tab" data-tab="standings" onclick="setTab('standings')">Standings</button>
+      <button class="tab" data-tab="model" onclick="setTab('model')">Model</button>
+    </div>
+    <div class="topbar-right">
+      <span class="upd-text" id="updText2">—</span>
+      <span class="mode-pill mode-demo" id="modePill">DEMO</span>
+    </div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat"><div class="stat-label">Matches Tracked</div><div class="stat-val" id="sT" style="color:var(--accent)">—</div><div class="stat-sub">total history</div></div>
+    <div class="stat"><div class="stat-label">Home Win %</div><div class="stat-val" id="sH" style="color:var(--gold)">—</div><div class="stat-sub">home advantage</div></div>
+    <div class="stat"><div class="stat-label">Draw %</div><div class="stat-val" id="sD" style="color:var(--purple)">—</div><div class="stat-sub">draw rate</div></div>
+    <div class="stat"><div class="stat-label">Away Win %</div><div class="stat-val" id="sA" style="color:var(--green)">—</div><div class="stat-sub">away wins</div></div>
+    <div class="stat"><div class="stat-label">Avg Goals</div><div class="stat-val" id="sG" style="color:var(--red)">—</div><div class="stat-sub">per match</div></div>
+  </div>
+
+  <div class="content" id="content">
+    <div class="empty"><div class="spinner"></div><br>Waiting for data…<br><small style="font-size:11px;margin-top:6px;display:block;color:var(--muted)">python scraper.py --demo</small></div>
+  </div>
+</div>
+</div>
+
+<script>
+let tab = 'predictions';
+let league = 'ALL';
+let data = null;
+const POLL = 12000;
+
+// ── Clock ──
+setInterval(() => document.getElementById('clk').textContent = new Date().toTimeString().slice(0,8), 1000);
+
+// ── Refresh bar ──
+function animBar() {
+  const b = document.getElementById('rfill');
+  b.style.transition = 'none';
+  b.style.width = '100%';
+  setTimeout(() => {
+    b.style.transition = `width ${POLL/1000 - .5}s linear`;
+    b.style.width = '0%';
+  }, 80);
+}
+
+// ── Poll ──
+async function poll() {
+  try {
+    const r = await fetch('live_data.json?_=' + Date.now());
+    if (!r.ok) throw 0;
+    data = await r.json();
+    const s = data.stats || {};
+    document.getElementById('sT').textContent = data.total_hist || 0;
+    document.getElementById('sH').textContent = (s.hw_pct || 0) + '%';
+    document.getElementById('sD').textContent = (s.dr_pct || 0) + '%';
+    document.getElementById('sA').textContent = (s.aw_pct || 0) + '%';
+    document.getElementById('sG').textContent = s.avg_goals || '—';
+    const t = data.updated || '';
+    document.getElementById('updText').textContent = 'Updated ' + t;
+    document.getElementById('updText2').textContent = t;
+    const mp = document.getElementById('modePill');
+    mp.textContent = data.mode || 'DEMO';
+    mp.className = 'mode-pill ' + (data.mode === 'LIVE' ? 'mode-live' : 'mode-demo');
+    buildLgNav();
+    render();
+  } catch(e) {
+    document.getElementById('updText').textContent = 'Waiting for scraper…';
+  }
+}
+
+// ── Build league sidebar ──
+function buildLgNav() {
+  if (!data) return;
+  const leagues = (data.leagues || []).map(l => l.league);
+  const container = document.getElementById('lgNav');
+  const existing = new Set([...container.querySelectorAll('[data-league]')].map(el => el.dataset.league));
+  const incoming = new Set(['ALL', ...leagues]);
+
+  container.querySelectorAll('[data-league]').forEach(el => {
+    if (!incoming.has(el.dataset.league)) el.remove();
+  });
+
+  if (!existing.has('ALL')) {
+    const el = makeLeagueItem('ALL', 'All Leagues');
+    container.insertBefore(el, container.firstChild);
+  }
+
+  leagues.forEach(lg => {
+    if (!existing.has(lg)) {
+      const label = lg.replace(/FC 2[45]\. /, '');
+      container.appendChild(makeLeagueItem(lg, label));
+    }
+  });
+
+  container.querySelectorAll('[data-league]').forEach(el => {
+    el.classList.toggle('active', el.dataset.league === league);
+  });
+}
+
+function makeLeagueItem(val, label) {
+  const el = document.createElement('div');
+  el.className = 'nav-item' + (val === league ? ' active' : '');
+  el.dataset.league = val;
+  el.textContent = label;
+  el.onclick = () => setLeague(val);
+  return el;
+}
+
+function setLeague(l) {
+  league = l;
+  document.querySelectorAll('#lgNav [data-league]').forEach(el => {
+    el.classList.toggle('active', el.dataset.league === l);
+  });
+  render();
+}
+
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('.tab-group .tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === t);
+  });
+  document.querySelectorAll('#tabNav .nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === t);
+  });
+  render();
+}
+
+// ── helpers ──
+function fDots(form) {
+  if (!form || !form.length) return '<span style="font-size:9px;color:var(--muted)">—</span>';
+  return form.map(f => `<span class="fd ${f}">${f}</span>`).join('');
+}
+function fMini(form) {
+  if (!form || !form.length) return '—';
+  return form.map(f => `<span class="fm ${f}">${f}</span>`).join('');
+}
+function predClass(o) { return {'Home Win':'po-h','Away Win':'po-a','Draw':'po-d'}[o] || ''; }
+function eloColor(r) { return r>=1600?'var(--green)':r>=1500?'var(--accent)':r>=1400?'var(--gold)':'var(--dim)'; }
+
+// ── GOAL LINE PANEL BUILDER (NEW) ──────────────────────────────────────────
+function buildGoalLinePanel(m) {
+  const o15 = m.o15;
+  const o25 = m.o25;
+  if (!o15 && !o25) return '';
+
+  function suggClass(sug) {
+    if (!sug) return 'sug-even';
+    const s = sug.toUpperCase();
+    if (s.includes('OVER') && s.includes('STRONG'))  return 'sug-over-strong';
+    if (s.includes('OVER'))                           return 'sug-over-lean';
+    if (s.includes('UNDER') && s.includes('STRONG')) return 'sug-under-strong';
+    if (s.includes('UNDER'))                          return 'sug-under-lean';
+    return 'sug-even';
+  }
+  function suggIcon(sug) {
+    if (!sug) return '⚖️';
+    const s = sug.toUpperCase();
+    if (s.includes('OVER')  && s.includes('STRONG')) return '🔥';
+    if (s.includes('OVER'))                           return '📈';
+    if (s.includes('UNDER') && s.includes('STRONG')) return '❄️';
+    if (s.includes('UNDER'))                          return '📉';
+    return '⚖️';
+  }
+  function cardClass(sug) {
+    if (!sug) return '';
+    const s = sug.toUpperCase();
+    if (s.includes('OVER') && s.includes('STRONG'))  return 'strong-over';
+    if (s.includes('UNDER') && s.includes('STRONG')) return 'strong-under';
+    return '';
+  }
+
+  function glCard(line, obj) {
+    if (!obj) return '';
+    const overPct  = obj.over_pct  ?? Math.round(obj.over * 100);
+    const underPct = obj.under_pct ?? Math.round(obj.under * 100);
+    const sug      = obj.suggestion || 'EVEN';
+    const sc       = suggClass(sug);
+    const si       = suggIcon(sug);
+    const cc       = cardClass(sug);
+    const expTotal = m.exp_total || '?';
+
+    return `
+      <div class="gl-card ${cc}">
+        <div class="gl-line-name">Goal Line O/U ${line}</div>
+        <div class="gl-meter">
+          <div class="gl-meter-row">
+            <span class="gl-meter-label" style="color:var(--green)">OVER</span>
+            <div class="gl-meter-bar">
+              <div class="gl-meter-fill fill-over" style="width:${overPct}%"></div>
+            </div>
+            <span class="gl-meter-pct" style="color:var(--green)">${overPct}%</span>
+          </div>
+          <div class="gl-meter-row" style="margin-top:4px">
+            <span class="gl-meter-label" style="color:var(--red)">UNDER</span>
+            <div class="gl-meter-bar">
+              <div class="gl-meter-fill fill-under" style="width:${underPct}%"></div>
+            </div>
+            <span class="gl-meter-pct" style="color:var(--red)">${underPct}%</span>
+          </div>
+        </div>
+        <div class="gl-suggestion ${sc}">${si} ${sug}</div>
+        <div class="gl-exp-note">xG total: ${expTotal} goals</div>
+      </div>`;
+  }
+
+  return `
+    <div class="goal-line-panel">
+      <div class="gl-title">⚽ Goal Line Predictions</div>
+      <div class="gl-grid">
+        ${glCard(15, o15)}
+        ${glCard(25, o25)}
+      </div>
+    </div>`;
+}
+// ───────────────────────────────────────────────────────────────────────────
+
+// ── PREDICTIONS TAB ──
+function renderPredictions() {
+  const el = document.getElementById('content');
+  const lgs = (data.leagues || []).filter(l => league === 'ALL' || l.league === league);
+  if (!lgs.length) { el.innerHTML = '<div class="empty">No upcoming matches found.</div>'; return; }
+
+  el.innerHTML = lgs.map((blk, bi) => {
+    const lgStat = (data.elo || {})[blk.league];
+    const rows = blk.matches.map(m => {
+      const pClass  = predClass(m.outcome);
+      const hasValue = (m.value_bets || []).length > 0;
+      const kickTime = m.sls || 'Pre-game';
+
+      const oddsHtml = buildOddsChips(m);
+
+      const models  = m.models  || {};
+      const weights = m.weights || {};
+      const modelChips = ['elo','form','goals','odds'].map(k => {
+        const mod = models[k] || {h:0,d:0,a:0};
+        const w   = Math.round((weights[k] || 0) * 100);
+        const dominantH = mod.h > mod.a;
+        const barColor  = dominantH ? 'var(--green)' : 'var(--red)';
+        return `<div class="model-chip">
+          <div class="mc-name">${k} <span style="color:var(--muted);font-size:8px">${w}%</span></div>
+          <div class="mc-bar"><div class="mc-fill" style="width:${Math.max(mod.h,mod.a)}%;background:${barColor}"></div></div>
+          <div class="mc-vals">
+            <span class="mc-h">${mod.h}%</span>
+            <span class="mc-d">${mod.d}%</span>
+            <span class="mc-a">${mod.a}%</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      const maxXG = Math.max(m.exp_goals_h || 0, m.exp_goals_a || 0, 1);
+      const xgH   = Math.round((m.exp_goals_h || 0) / maxXG * 50);
+      const xgA   = Math.round((m.exp_goals_a || 0) / maxXG * 50);
+      const xgHtml = `<div class="xg-row">
+        <span class="xg-label">xG</span>
+        <span class="xg-val" style="color:var(--green);min-width:28px">${m.exp_goals_h || '?'}</span>
+        <div class="xg-bar">
+          <div class="xg-h" style="width:${xgH}%"></div>
+          <div class="xg-a" style="width:${xgA}%"></div>
+        </div>
+        <span class="xg-val" style="color:var(--red);min-width:28px;text-align:right">${m.exp_goals_a || '?'}</span>
+      </div>`;
+
+      const topScores = (m.top_scores || []).map((s, i) =>
+        `<span class="score-chip ${i===0?'top1':''}">${s[0]} <span style="font-size:8px;color:var(--muted)">${Math.round(s[1]*100)}%</span></span>`
+      ).join('');
+
+      const valueSect = hasValue ? `
+        <div class="value-section">
+          <div class="value-hdr">💎 Value Bets <span style="font-size:9px;color:var(--muted);font-weight:400">(model edge &gt;4%)</span></div>
+          <div class="value-grid">
+            ${(m.value_bets||[]).map(b=>`
+              <div class="value-card">
+                <div class="vc-type">${b.type}</div>
+                <div class="vc-label">${b.label}</div>
+                <div class="vc-odd">${b.odd}</div>
+                <div class="vc-stats">
+                  <span class="vc-prob">model: ${b.prob}%</span>
+                  <span class="vc-edge">+${b.edge}% edge</span>
+                </div>
+                <div class="vc-stats"><span class="vc-ev">EV: +${b.ev}</span></div>
+                <div class="value-tag">VALUE</div>
+              </div>`).join('')}
+          </div>
+        </div>` : '';
+
+      const eloHtml = m.elo_home && m.elo_away ?
+        `<span style="font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace">
+           <span style="color:${eloColor(m.elo_home)}">${m.elo_home}</span>
+           <span style="color:var(--border2)"> vs </span>
+           <span style="color:${eloColor(m.elo_away)}">${m.elo_away}</span>
+           <span style="color:var(--muted)"> elo</span>
+         </span>` : '';
+
+      const tooltipHtml = buildProbTooltip(m);
+
+      // ── NEW: goal line panel ──
+      const goalLineHtml = buildGoalLinePanel(m);
+
+      return `
+      <div class="match-card ${hasValue?'value-match':''}">
+        <div class="teams-row">
+          <div class="team-block team-home">
+            <div class="team-name">${m.home}</div>
+            <div class="team-form">${fDots(m.home_form)}</div>
+            <span style="font-size:9px;color:var(--muted)">${m.home_games||0} games tracked</span>
+          </div>
+          <div class="vs-block">
+            <div class="vs-text">VS</div>
+            <div class="kick-time">${kickTime}</div>
+            <div>${eloHtml}</div>
+          </div>
+          <div class="team-block">
+            <div class="team-name">${m.away}</div>
+            <div class="team-form">${fDots(m.away_form)}</div>
+            <span style="font-size:9px;color:var(--muted)">${m.away_games||0} games tracked</span>
+          </div>
+        </div>
+
+        ${oddsHtml}
+
+        <div class="pred-panel">
+          <div class="pred-header">
+            <span class="pred-label">🧠 Prediction</span>
+            <span class="pred-outcome ${pClass}">${m.outcome} — ${m.conf}%</span>
+            <span class="pred-score">Score: ${m.top_score||'?'}</span>
+            <span class="conf-tag ct-${m.conf_level||'LOW'}">${m.conf_level||'LOW'}</span>
+          </div>
+
+          <div class="prob-row">
+            <span style="font-size:9px;color:var(--green);min-width:16px">H</span>
+            <div class="prob-bar-wrap">
+              <div class="prob-bar">
+                <div class="pb-h" style="width:${m.ph}%"></div>
+                <div class="pb-d" style="width:${m.pd}%"></div>
+                <div class="pb-a" style="width:${m.pa}%"></div>
+              </div>
+              ${tooltipHtml}
+            </div>
+            <div class="prob-nums">
+              <span class="pn-h">H ${m.ph}%</span>
+              <span class="pn-d">D ${m.pd}%</span>
+              <span class="pn-a">A ${m.pa}%</span>
+            </div>
+          </div>
+
+          ${xgHtml}
+
+          <div class="scores-row">
+            <span class="scores-label">Top Scores</span>
+            ${topScores}
+            <span style="font-size:9px;color:var(--muted);margin-left:4px">xG total: ${m.exp_total||'?'}</span>
+          </div>
+
+          <div class="models-row">${modelChips}</div>
+
+          ${buildOUTable(m)}
+        </div>
+
+        ${goalLineHtml}
+
+        ${valueSect}
+      </div>`;
+    }).join('');
+
+    return `<div class="lg-block" style="animation:fadeUp .3s ease ${bi*.05}s both">
+      <div class="lg-hdr">
+        <span class="lg-name">${blk.league}</span>
+        <span class="lg-count">${blk.matches.length} matches</span>
+        ${lgStat&&lgStat.length?`<span class="lg-avg">Top: ${lgStat[0]?.team||'?'} (${lgStat[0]?.elo||'?'} elo)</span>`:''}
+      </div>${rows}</div>`;
+  }).join('');
+}
+
+// ── Probability tooltip ──
+function buildProbTooltip(m) {
+  const models = m.models || {};
+  const weights = m.weights || {};
+  const modelDefs = [
+    { key: 'elo',   label: 'Elo Rating',    color: 'var(--accent)',  desc: '' },
+    { key: 'form',  label: 'Recent Form',   color: 'var(--gold)',    desc: '' },
+    { key: 'goals', label: 'Poisson Goals', color: 'var(--purple)',  desc: '' },
+    { key: 'odds',  label: 'Odds-Implied',  color: 'var(--green)',   desc: '' },
+  ];
+  const rows = modelDefs.map(({ key, label, color }) => {
+    const mod  = models[key] || { h: 0, d: 0, a: 0 };
+    const w    = Math.round((weights[key] || 0) * 100);
+    const maxVal = Math.max(mod.h, mod.d, mod.a, 1);
+    return `<div class="ptrow">
+      <div class="pt-swatch" style="background:${color}"></div>
+      <span class="pt-name">${label}</span>
+      <div class="pt-bar"><div class="pt-bar-fill" style="width:${Math.round(mod.h/maxVal*100)}%;background:${color}"></div></div>
+      <span class="pt-val" style="color:${color}">${mod.h}%</span>
+      <span class="pt-weight">${w}% wt</span>
+    </div>`;
+  }).join('');
+
+  const dataNote = Math.min(m.home_games||0, m.away_games||0) < 5
+    ? '<span style="color:var(--orange)">⚠ Low data — odds-implied is dominant</span>'
+    : `<span style="color:var(--green)">✓ ${Math.min(m.home_games||0,m.away_games||0)} games of history</span>`;
+
+  return `<div class="prob-tooltip">
+    <div class="prob-tooltip-title">How this probability was calculated</div>
+    ${rows}
+    <div class="tooltip-footer">
+      Blend = weighted average of all 4 models → normalised to 100%<br>
+      ${dataNote}
+    </div>
+  </div>`;
+}
+
+function buildOddsChips(m) {
+  const chips = [];
+  if (m.odds_h) {
+    chips.push(`<div class="odd-chip"><div class="odd-lbl">1 HOME</div><div class="odd-val">${m.odds_h}</div></div>`);
+    chips.push(`<div class="odd-chip"><div class="odd-lbl">X DRAW</div><div class="odd-val">${m.odds_d||'—'}</div></div>`);
+    chips.push(`<div class="odd-chip"><div class="odd-lbl">2 AWAY</div><div class="odd-val">${m.odds_a||'—'}</div></div>`);
+    chips.push('<div class="odds-divider"></div>');
+  }
+  if (m.ou_line) {
+    chips.push(`<div class="odd-chip ou"><div class="odd-lbl">O ${m.ou_line}</div><div class="odd-val">${m.ou_over||'—'}</div></div>`);
+    chips.push(`<div class="odd-chip ou"><div class="odd-lbl">U ${m.ou_line}</div><div class="odd-val">${m.ou_under||'—'}</div></div>`);
+    chips.push('<div class="odds-divider"></div>');
+  }
+  if (m.hcap_line) {
+    const sgn = m.hcap_line > 0 ? '+' : '';
+    chips.push(`<div class="odd-chip hcap"><div class="odd-lbl">H ${sgn}${m.hcap_line}</div><div class="odd-val">${m.hcap_h||'—'}</div></div>`);
+    chips.push(`<div class="odd-chip hcap"><div class="odd-lbl">A ${sgn}${m.hcap_line}</div><div class="odd-val">${m.hcap_a||'—'}</div></div>`);
+  }
+  if (!chips.length) return '';
+  return `<div class="odds-row">${chips.join('')}</div>`;
+}
+
+function buildOUTable(m) {
+  const ouLines = m.ou_lines;
+  if (!ouLines || !Object.keys(ouLines).length) return '';
+  const keys = Object.keys(ouLines).map(Number).sort((a,b)=>a-b).slice(2,8);
+  if (!keys.length) return '';
+  const chips = keys.map(line => {
+    const ou = ouLines[line];
+    if (!ou) return '';
+    const ov = Math.round(ou.over * 100);
+    const un = Math.round(ou.under * 100);
+    const overCol = ov > 50 ? 'var(--green)' : 'var(--dim)';
+    const undrCol = un > 50 ? 'var(--red)'   : 'var(--dim)';
+    return `<div style="display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:5px;padding:3px 8px;min-width:52px">
+      <span style="font-size:8px;color:var(--muted);font-weight:700">${line}</span>
+      <span style="font-size:9px;color:${overCol};font-family:'JetBrains Mono',monospace">O ${ov}%</span>
+      <span style="font-size:9px;color:${undrCol};font-family:'JetBrains Mono',monospace">U ${un}%</span>
+    </div>`;
+  }).join('');
+  return `<div style="margin-top:4px">
+    <div style="font-size:9px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px">Model O/U Probabilities</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap">${chips}</div>
+  </div>`;
+}
+
+// ── ELO TAB ──
+function renderElo() {
+  const el = document.getElementById('content');
+  const eloData = data.elo || {};
+  const lgs = Object.keys(eloData).filter(l => league === 'ALL' || l === league);
+  if (!lgs.length) { el.innerHTML = '<div class="empty">No Elo data yet.</div>'; return; }
+  el.innerHTML = `<div class="elo-grid">${lgs.map(lg => {
+    const rows = eloData[lg] || [];
+    const maxElo = Math.max(...rows.map(r => r.elo), 1600);
+    const minElo = Math.min(...rows.map(r => r.elo), 1400);
+    return `<div class="elo-card">
+      <div class="elo-hdr">📊 ${lg.replace(/FC 2[45]\. /,'')}</div>
+      ${rows.map((r,i) => `<div class="elo-row">
+        <span class="elo-rank">${i+1}</span>
+        <span class="elo-team">${r.team}</span>
+        <div class="elo-bar"><div class="elo-bar-fill" style="width:${Math.round((r.elo-minElo)/(maxElo-minElo+1)*100)}%"></div></div>
+        <span class="elo-rating" style="color:${eloColor(r.elo)}">${r.elo}</span>
+      </div>`).join('')}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ── STANDINGS TAB ──
+function renderStandings() {
+  const el = document.getElementById('content');
+  const st = data.standings || {};
+  const lgs = Object.keys(st).filter(l => league === 'ALL' || l === league);
+  if (!lgs.length) { el.innerHTML = '<div class="empty">No standings yet.</div>'; return; }
+  el.innerHTML = lgs.map(lg => {
+    const rows = st[lg] || [];
+    return `<div class="table-card">
+      <div class="table-hdr">🏆 ${lg}</div>
+      <table>
+        <thead><tr><th style="width:35%">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Form</th><th>Elo</th><th>Pts</th></tr></thead>
+        <tbody>${rows.map((r,i) => {
+          const gd = r.gf - r.ga;
+          return `<tr>
+            <td><span class="rk ${i===0?'rk1':i===1?'rk2':i===2?'rk3':''}">${i+1}</span><span class="tc">${r.team}</span></td>
+            <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
+            <td>${r.gf}</td><td>${r.ga}</td>
+            <td class="${gd>=0?'gd-pos':'gd-neg'}">${gd>=0?'+':''}${gd}</td>
+            <td><div class="form-mini">${fMini(r.form)}</div></td>
+            <td style="color:${eloColor(r.elo||1500)};font-family:'JetBrains Mono',monospace;font-size:10px">${r.elo||'—'}</td>
+            <td class="pts">${r.pts}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+// ── MODEL TAB ──
+function renderModel() {
+  const el = document.getElementById('content');
+  const mi = data.model_info || {};
+  const algos = [
+    {icon:'🎯',name:'Elo Rating',w:30,color:'var(--accent)',desc:'Each team has a numerical strength rating starting at 1500. Beating a stronger team gains more points. After 10+ games the Elo difference directly predicts win probability. Home advantage = +40 Elo points.'},
+    {icon:'📐',name:'Poisson Goals',w:20,color:'var(--purple)',desc:'Attack and defence strength ratings predict expected goals (xG). A Poisson distribution turns those into an exact score probability matrix — directly feeds Over/Under line predictions including O15 and O25.'},
+    {icon:'📈',name:'Form Decay',w:25,color:'var(--gold)',desc:'Last 8 results, exponentially weighted. The most recent game counts 5× more than a result from 8 games ago. Captures current momentum. Weight drops to 0% when fewer than 3 results are available.'},
+    {icon:'📊',name:'Odds-Implied',w:25,color:'var(--green)',desc:'The bookmaker\'s own odds with margin stripped out (Shin method). Used as a strong market signal — bookmakers price in information we don\'t have. Weight increases when team history is thin.'},
+  ];
+
+  el.innerHTML = `
+    <div class="algo-grid">
+      ${algos.map(a=>`<div class="algo-card">
+        <div class="algo-icon">${a.icon}</div>
+        <div class="algo-name">${a.name}</div>
+        <div class="algo-weight" style="color:${a.color}">${a.w}%</div>
+        <div class="algo-bar"><div class="algo-bar-fill" style="width:${a.w}%;background:${a.color}"></div></div>
+        <div class="algo-desc">${a.desc}</div>
+      </div>`).join('')}
+    </div>
+    <div class="info-card">
+      <div class="info-title">⚽ Goal Line Prediction Logic (O15 / O25)</div>
+      <div class="info-body" style="line-height:1.8">
+        <p style="margin-bottom:8px">The engine uses the Poisson model to build a <strong style="color:var(--text)">complete score probability matrix</strong> (up to 30 goals per team), then sums across all score combinations.</p>
+        <p style="font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--card2);padding:8px 10px;border-radius:6px;border:1px solid var(--border);line-height:2;margin-bottom:10px">
+          P(Over 15) = Σ P(h=i, a=j) where i+j &gt; 15<br>
+          P(Over 25) = Σ P(h=i, a=j) where i+j &gt; 25
+        </p>
+        <p style="margin-bottom:6px"><strong style="color:var(--teal)">OVER (STRONG)</strong> — model probability ≥ 60%. High-confidence recommendation.</p>
+        <p style="margin-bottom:6px"><strong style="color:#00b858">OVER (LEAN)</strong> — probability 50–60%. Model slightly favours Over.</p>
+        <p style="margin-bottom:6px"><strong style="color:var(--red)">UNDER (STRONG)</strong> — model probability ≤ 40%. High-confidence Under recommendation.</p>
+        <p style="margin-bottom:6px"><strong style="color:#cc3333">UNDER (LEAN)</strong> — probability 40–50%. Model slightly favours Under.</p>
+        <p><strong style="color:var(--dim)">EVEN</strong> — probability close to 50%. No confident recommendation.</p>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-title">🔢 How the final probability is calculated</div>
+      <div class="info-body" style="line-height:1.8">
+        <p style="margin-bottom:8px">Each model outputs a Home/Draw/Away probability independently. The final number is a <strong style="color:var(--text)">weighted blend</strong> of all four:</p>
+        <p style="font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--card2);padding:8px 10px;border-radius:6px;border:1px solid var(--border);line-height:2;margin-bottom:10px">
+          Final_H = (Elo_H × 30%) + (Form_H × 25%) + (Goals_H × 20%) + (Odds_H × 25%)<br>
+          → Normalise so H + D + A = 100%
+        </p>
+        <p style="margin-bottom:6px"><strong style="color:var(--text)">Dynamic weighting:</strong> When a team has fewer than 15 games tracked, the Form and Goals weights shrink toward zero and Odds-Implied absorbs the difference.</p>
+        <p><strong style="color:var(--text)">Hover the probability bar</strong> on any match card to see exactly how each model contributed to that specific prediction.</p>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-title">⚡ Confidence levels</div>
+      <div class="info-body">
+        <p><span style="color:var(--green);font-weight:700">HIGH</span> — 10+ games tracked for both teams AND probability spread ≥15%. Most reliable.</p>
+        <p><span style="color:var(--gold);font-weight:700">MED</span> — 5+ games tracked, spread ≥8%. Reasonable prediction.</p>
+        <p><span style="color:var(--dim);font-weight:700">LOW</span> — Under 5 games tracked. Mostly odds-implied. Treat with caution.</p>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-title">💎 Value bet detection</div>
+      <div class="info-body">
+        <p>A value bet is flagged when <strong style="color:var(--text)">model probability exceeds implied odds probability by 4%+</strong>.</p>
+        <p>Example: model says Home Win = 52%, odds imply 44% → 8% edge → VALUE flag.</p>
+        <p>EV (expected value) = (model_prob × decimal_odd) − 1. Positive EV = profitable long-term.</p>
+        <p>History tracked: <strong style="color:var(--accent)">${mi.history_size||0} matches</strong></p>
+      </div>
+    </div>`;
+}
+
+function render() {
+  if (!data) return;
+  if (tab === 'predictions') renderPredictions();
+  else if (tab === 'elo')    renderElo();
+  else if (tab === 'standings') renderStandings();
+  else if (tab === 'model')  renderModel();
+}
+
+// ── Start ──
+poll();
+animBar();
+setInterval(() => { poll(); animBar(); }, POLL);
+</script>
+</body>
+</html>
